@@ -144,7 +144,7 @@
 
 # /v1/requests
 
-## common field
+## common fields
 
 ```json
 {
