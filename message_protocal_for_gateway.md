@@ -5,6 +5,7 @@
 ```json
 {
   "@timestamp": 1483618250000,
+  "type": "get_jdbc_connection",
   "name": "get_jdbc_connection",
   "application": "My-Application",
   "gid": "2ff4ba28-08f3-4111-b6df-dc6c61284d18",
@@ -28,6 +29,7 @@
 ```json
 {
   "@timestamp": 1483618250000,
+  "type": "jdbc_statement",
   "name": "jdbc_statement",
   "signature": "NotifyTaskExecutorServiceImpl#sendNotifyMail",
   "application": "My-Application",
@@ -63,6 +65,7 @@
 ```json
 {
   "@timestamp": 1483618250000,
+  "type": "get_jdbc_connection",
   "name": "get_jdbc_connection",
   "url": "jdbc:mysql:||localhost|easeteam-root@localhost",
   "application": "My-Application",
@@ -92,11 +95,12 @@
   "p999": 0.43349
 }
 ```
-### request_throughout
+### request_throughput
 
 ```json
 {
   "@timestamp": 1483618250000,
+  "type": "request_throughput",
   "name": "request_throughput",
   "request_name": "Query User Org Root Object By User",
   "http_code": "200",
@@ -122,6 +126,7 @@
 ```json
 {
   "@timestamp": 1483618250000,
+  "type": "request_error_throughput",
   "name": "request_error_throughput",
   "request_name": "PUT /notification/notifications",
   "url": "/okr/notification/notifications",
@@ -149,6 +154,7 @@
 ```json
 {
   "@timestamp": "2017-01-05T12:08:32.353+0000",
+  "type": "http_request",
   "name": "Query User Org Root Object By User",
   "gid": "2ff4ba28-08f3-4111-b6df-dc6c61284d18",
   "application": "My-Application",
@@ -168,6 +174,7 @@
 ```json
 {
   "id": "4e7185db-b17d-49a8-ad44-e6dc1851a39a",
+  "type": "http_request",
   "name": "Query User Org Root Object By User",
   "executionTime": 6,
   "executionTimeDb": 0,
