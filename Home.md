@@ -396,20 +396,287 @@ node "App" <<JVM>> {
 
 [^metrics]: http://metrics.dropwizard.io/3.1.0/getting-started/
 
-## 配置绑定
+# 模块详述
 
-借助 **Java Reflection** 机制实现 YAML 配置文件内容到需要配置的对象属性上的。
+整个项目代码并不多， 但划分了很多模块， 主要是为后续扩展划分清晰的职责边界， 同时也有利于灵活组装构建。
 
-## 调用堆栈
+## AGENT
 
-参考 **stagemonitor** 的实现。
+```plantuml
+class Main <<Java Agent>> {
+    {static} + premain(String, Instrumentation)
+}
 
-## HTTP 请求拦截
+class Bootstrap {
+    {static} + premain(String, Instrumentation)
+}
 
-不同于 **stagemonitor** 通过 `javax.servlet.Filter` 的机制实现， 而是通过修改所有 `javax.servlet.Servlet` 实现类的 `service` 方法的字节码。
+Main -> Bootstrap : load >
+```
 
-## JDBC
+**Main** 是符合 **Java Agent** 规范的入口类，由它来创建认**BootstrapClassLoader** 为父的 **LaunchURLClassLoader**，并以此装载真正的 **Bootstrap** 完成整个启动过程， 如下：
 
-**TODO**
+```plantuml
+actor JVM as J
+
+box "BootstrapClassLoader"
+    participant ServiceLoader as S
+end box
+
+box "SystemClassLoader" 
+    participant Main as M <<Java Agent>>
+    participant LaunchURLClassLoader as L
+end box
+
+box "LaunchURLClassLoader"
+    participant Bootstrap as B 
+    participant Plugin as P 
+end box
+
+J -> M : premain
+create L
+M -> L : new
+M -> B : premain(String, Instrumentation)
+
+B -> S : load(Plugin, LaunchURLClassLoader)
+B -> P : hook
+```
+
+> 过程中用到了 **ServiceLoader** 从 `META-INF/service/*` 文件中找到并实例化所需 **SPI** 的实现类[^spi]， 这一设计是后文 **BUILD** 模块中实现灵活打包的核心。
+
+[^spi]: https://en.wikipedia.org/wiki/Service_provider_interface
+
+
+## CORE
+
+核心设计要点中除 **ClassLoader** 外， 都在 **CORE** 中有所体现。
+
+### EventBus
+
+```plantuml
+interface Subscription {
+    + register(consumer)
+}
+
+class EventBus {
+    {static} + publish(event)
+}
+
+class EventDispatcher {
+    + run()
+}
+```
+
+若想订阅通过 `publish` 发布到 **EventBus** 的消息，只需要将负责处理的对象实例`register` 给 **Subscription** ， 届时会由 **EventDispatcher** 将消息通过回调传递给对应的处理对象， 例如：
+
+```java
+class Subscriber {
+    @Subscription.Consume
+    public void receive(YourEvent event) { ... }
+}
+```
+
+### AppendBootstrapClassLoaderSearch
+
+```plantuml
+class AppendBootstrapClassLoaderSearch {
+    {static} + by(Instrumentation)
+}
+```
+类如其名，它负责将声明的类在启动之初就添加到 **BootstrapClassLoader** 查找的路径上。 声明方法是为类添加 `@AutoService` 注解[^autoservice]：
+
+```java
+@AutoService(AppendBootstrapClassLoaderSearch.class)
+public class NeedToLoadByBootstrap {
+  ...
+}
+```
+
+> 务必注意： 这样的类不能有 JDK 标准库以外的依赖，不然依旧会有 **ClassNotFoundException**
+
+[^autoservice]: https://github.com/google/auto/tree/master/service
+
+### Plugin & Transformation
+
+```plantuml
+interface Plugin<Configuration> <<SPI>> {
+    + hook(Configuration, Instrumentation, Subscription)
+}
+
+abstract class Transformation<Configuration> implements Plugin {
+    # feature(Configuration): Features
+}
+
+interface Feature {
+  type(): ElementMatcher.JunctionTypeDescription>
+  transformer(): AgentBuilder.Transformer 
+}
+```
+
+每个实现 **Plugin** 类都将成为 **easeagent** 的一部分被自动挂载，大部分时候并不需要直接实现 **Plugin** 而是继承之 **Transformation** 提供修改字节码的 **Feature** 即可。
+
+
+```java
+@AutoService(Plugin.class)
+public class Foo extends Transformation<Configuration> {
+  ...
+}
+```
+
+### Configuration
+
+前文已经多次出现了 **Configuration** ， 可它并非是一个需要实现的 **interface** ， 它可以是任意类， 甚至都不用以 **Configuration** 为命名。 不过出于编码上的易读和易维护的考虑， 建议遵循以下约定来声明你的配置类：
+
+1. 它最好是一个 **Abstract Class**；
+2. 每个配置项都用一个方法表示，让它们彼此之间的关联显得一目了然；
+3. 每个方法的返回值都被视为是配置项的默认值；
+
+**最好的文档就是代码本身**， 来看一个例子：
+
+```java
+public class Foo extends Transformation<Foo.Configuration> {
+  @Binding("foo")  
+  static abstract class Configuration {
+    int bar() {return 1;}
+  }
+}
+```
+
+对应以上代码的配置文件内容如下：
+
+```conf
+foo.bar = 1
+```
+
+最终，**Foo.Configuration** 的实例会通过回调方法 `hook` 或 `feature` 的参数传递供你的代码使用。
+
+```plantuml
+class ConfigurationDecorator {
+    + newInstance(Class<Configuration>): Configuration
+}
+```
+
+**ConfigurationDecorator** 借助 **ByteBuddy** 和 **Typesafe-Config**[^config] 实现以生成的字节码完成配置项到方法的 **绑定**。
+
+[^config]: https://github.com/typesafehub/config
+
+## METRIC
+
+```plantuml
+package metrics-spi <<frame>> {
+    class SharedMetrics {
+        {static} + singleton(): Metrics
+    }
+
+    interface Metrics <<SPI>> {
+        + iterate(Consumer)
+        + counter(name, tags): Counter
+        + meter(name, tags): Meter
+        + timer(name, tags): Timer
+        + registerIfAbsent(name, Callable<Gauge>)
+    }
+}
+
+package metric-stagemonitor <<frame>> {
+    class MetricsX implements Metrics 
+    class MetricsXModule <<Json Module>>
+    class MetricsXReport <<Plugin>>    
+}
+
+package metric-standard <<frame>> {
+    class StdMetrics implements Metrics
+    class StdMetricsReport <<Plugin>>
+}
+
+package metric-event <<frame>> {
+    class MetricEvents <<Plugin>>
+}
+
+package metric-annotation <<frame>> {
+    class MetricAnnotations <<Transformation>>
+}
+
+package metric-servlet <<frame>> {
+    class MetricServlet <<Transformation>>
+}
+
+package metric-jdbc <<frame>> {
+    class MetricJDBC <<Transformation>>
+}
+
+SharedMetrics  <- MetricsXReport
+Metrics        <- MetricsXReport
+MetricsXReport -> MetricsXModule
+
+StdMetrics     <- StdMetricsReport
+
+SharedMetrics  <- MetricEvents
+Metrics        <- MetricEvents
+
+MetricEvents   <- MetricAnnotations
+MetricEvents   <- MetricServlet
+MetricEvents   <- MetricJDBC
+```
+
+**METRIC** 最为复杂，也是 **easeagent** 核心价值之一， 即采集各类行为的计量数据，并上报到其他处理系统。
+
+### Metrics SPI
+
+考虑到 **stagemonitor** 对[metrics.dropwizard.io](http://metrics.dropwizard.io/) 做了扩展，却未成为开源生态的主流，二者之间的差异会让我们在兼容开源生态上付出代价。为了减轻这样代价而设计的 **Metrics** 接口，可以让计量方面的业务逻辑不直接依赖二者的， 允许灵活切换。
+
+### Metric Events
+
+**MetricEvents** 中定义了计量场景所有会用到的事件：
+
+
+| Metric | Event |
+| --- | --- |
+| Meter | Mark |
+| Timer | Update |
+| Counter | Inc | Dec |
+| Gauge | Register  |
+
+它在启动后向 **Subscription** 订阅并处理这些事件。
+
+### Transformations
+
+剩下的 **MetricAnnotation**，**MetricServlet** 以及 **MetricJDBC** 均是针对特定采集场景的字节码增强实现。
+
+## TRACE
+
+```plantuml
+package trace-stack <<frame>> {
+    class StackFrame
+    class TraceStack <<Transformation>>
+}
+
+package trace-event <<frame>> {
+    class TraceEvents <<Plugin>>
+    class TracedRequest
+}
+
+package trace-servlet <<frame>> {
+    class TraceServlet <<Transformation>>
+}
+
+StackFrame    <- TraceServlet
+TracedRequest <- TraceServlet
+
+```
+
+**TRACE** 要简单许多，**TraceServlet** 增强了 **HttpServlet** 实现类的字节码，在每个需要跟踪的请求被处理后，发布一个包含了 **StackFrame** 栈的 **TracedRequest** 事件给 **TraceEvents** ，并由它传送到需要处理的系统。
+
+> ### 关于传送机制
+> 
+> **easeagent** 借助 `slf4j-api` 统一了所有传送数据的调用方式， 然后通过配置不同的 **LoggerAppender** 实现，以传送 **Kafka** 或是 **Gateway**[^log4j2]
+
+[^log4j2]: https://logging.apache.org/log4j/2.x/manual/appenders.html
+
+## BUILD
+
+这里没有实质功能代码，却而代之的是用来装配打包的 **Maven** 配置，借助 其 **Profiles**[^profiles] 机制和 `maven-assembly-plugin`[^assemble] 实现包含不同插件组合的 **easeagent** 版本。
+
+[^profiles]: http://maven.apache.org/guides/introduction/introduction-to-profiles.html
+[^assemble]: http://maven.apache.org/plugins/maven-assembly-plugin/usage.html
 
 
