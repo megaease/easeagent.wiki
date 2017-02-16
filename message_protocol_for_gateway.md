@@ -1,4 +1,4 @@
-# /v1/metrics
+# /v1/app_metrics
 
 ## common fields
 
@@ -147,7 +147,7 @@
 }
 ```
 
-# /v1/requests
+# /v1/app_requests
 
 ## common fields
 
