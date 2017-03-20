@@ -1,3 +1,38 @@
+# ／v1/zipkin_spans
+
+```
+[
+  {
+    "traceId": "8bdb50e525051192",
+    "id": "80cd69ab70f8b841",
+    "name": "http_recv",
+    "parentId": "8bdb50e525051192",
+    "timestamp": 1489995012857677,
+    "duration": 1041094,
+    "annotations": [
+      {
+        "timestamp": 1489995012858181,
+        "value": "sr",
+        "endpoint": {
+          "serviceName": "okr-backend-gateway",
+          "ipv4": "172.18.0.7"
+        }
+      }
+    ],
+    "binaryAnnotations": [
+      {
+        "key": "component",
+        "value": "servlet",
+        "endpoint": {
+          "serviceName": "okr-backend-gateway",
+          "ipv4": "172.18.0.7"
+        }
+      }
+    ]
+  }
+]
+```
+
 # /v1/app_metrics
 
 ## common fields
