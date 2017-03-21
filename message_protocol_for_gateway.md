@@ -1,5 +1,29 @@
 # ／v1/zipkin_spans
 
+## Common fields
+
+* traceId
+* id
+* name
+* parentId
+* timestamp
+* ~~duration~~
+* annotations - allow empty
+  * timestamp
+  * value
+  * endpoint
+    * serviceName
+    * ipv4
+* binaryAnnotations - allow empty
+  * key
+  * value
+  * endpoint
+    * serviceName
+    * ipv4
+
+
+## Example
+
 ```
 [
   {
