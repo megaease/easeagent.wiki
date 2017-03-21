@@ -1,4 +1,4 @@
-# ／v1/zipkin_spans
+# /v1/zipkin_spans
 
 ## Common fields
 
