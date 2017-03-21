@@ -6,7 +6,7 @@
 * id
 * name
 * parentId
-* timestamp
+* ~~timestamp~~
 * ~~duration~~
 * annotations - allow empty
   * timestamp
