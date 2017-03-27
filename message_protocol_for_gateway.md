@@ -2,6 +2,9 @@
 
 ## Common fields
 
+* application
+* system
+* instance
 * traceId
 * id
 * name
@@ -21,6 +24,8 @@
     * serviceName
     * ipv4
 
+
+> The minimum schema is `[]`, which is heath-check content, and it should be ingored.
 
 ## Example
 
