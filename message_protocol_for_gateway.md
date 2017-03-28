@@ -2,9 +2,6 @@
 
 ## Common fields
 
-* application
-* system
-* instance
 * traceId
 * id
 * name
@@ -56,7 +53,16 @@
           "serviceName": "okr-backend-gateway",
           "ipv4": "172.18.0.7"
         }
+      },
+      {
+        "key": "system",
+        "value": "OKR",
+        "endpoint": {
+          "serviceName": "okr-backend-gateway",
+          "ipv4": "172.18.0.7"
+        }
       }
+
     ]
   }
 ]
