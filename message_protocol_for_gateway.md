@@ -72,27 +72,25 @@
 
 ## common fields
 
-```json
-{
-  "@timestamp": 1483618250000,
-  "type": "get_jdbc_connection",
-  "name": "get_jdbc_connection",
-  "application": "backend",
-  "system": "2ff4ba28-08f3-4111-b6df-dc6c61284d18",
-  "hostname": "OKR",
-  "hostipv4": "172.31.5.25",
-  "instance": "web1",
-  "measurement_start": "1483353731594",
-  "count": 22558,
-  "m1_rate": 0.07982313850234074,
-  "m5_rate": 0.08429964436701744,
-  "m15_rate": 0.08493885570690576,
-  "mean_rate": 0.08527692632241543,
-  "m1_count": 5,
-  "m5_count": 26,
-  "m15_count": 77
-}
-```
+* @timestamp
+* application
+* count
+* hostipv4
+* hostname
+* ~~instance~~
+* m15_count
+* m15_rate
+* m1_count
+* m1_rate
+* m5_count
+* m5_rate
+* mean_rate
+* measurement_start
+* name
+* system
+* type
+
+
 ## Examples
 
 ### jdbc_statment
@@ -106,7 +104,6 @@
   "system": "okr",
   "hostname": "OKR",
   "hostipv4": "172.31.5.25",
-  "instance": "web1",
   "measurement_start": "1483353731594",
   "count": 2646,
   "m1_rate": 0.015353865008980947,
@@ -142,7 +139,6 @@
   "system": "okr",
   "hostname": "OKR",
   "hostipv4": "172.31.5.25",
-  "instance": "web1",
   "measurement_start": "1483353731594",
   "count": 22558,
   "m1_rate": 0.07982313850234074,
@@ -179,7 +175,6 @@
   "system": "okr",
   "hostname": "OKR",
   "hostipv4": "172.31.5.25",
-  "instance": "web1",
   "measurement_start": "1483353731594",
   "count": 2,
   "m1_rate": 6.541718009507722e-222,
@@ -204,7 +199,6 @@
   "system": "okr",
   "hostname": "OKR",
   "hostipv4": "172.31.5.25",
-  "instance": "web1",
   "measurement_start": "1483353731594",
   "count": 5784,
   "m1_rate": 0.030249981977429605,
@@ -221,21 +215,18 @@
 
 ## common fields
 
-```json
-{
-  "@timestamp": "2017-01-05T12:08:32.353+0000",
-  "type": "http_request",
-  "name": "Query User Org Root Object By User",
-  "system": "okr",
-  "application": "backend",
-  "hostname": "OKR",
-  "hostipv4": "172.31.5.25",
-  "instance": "web1",
-  "measurement_start": 1483353731594,
-  "id": "4e7185db-b17d-49a8-ad44-e6dc1851a39a",
-  "callStackJson":"{}"
-}
-```
+* @timestamp
+* application
+* callStackJson
+* hostipv4
+* hostname
+* id
+* ~~instance~~
+* measurement_start
+* name
+* system
+* type
+
 
 ## Examples
 
@@ -260,7 +251,6 @@
   "system": "okr",
   "application": "backend",
   "hostname": "OKR",
-  "instance": "easeteam.com",
   "uniqueVisitorId": "277a14967abb61a0696235c562724d5477d87a49",
   "url": "/okr/usrs/1/org-root-objs/",
   "statusCode": 200,
